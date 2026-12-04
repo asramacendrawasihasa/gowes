@@ -37,6 +37,23 @@
     input[type="file"] { display: none; }
     #msg-input { flex: 1; border: none; background: white; padding: 10px 16px; border-radius: 24px; font-size: 14px; outline: none; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
     #send-btn { background: #00a884; color: white; border: none; width: 40px; height: 40px; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        :root { --chat-font: 15px; }
+    .bubble { font-size: var(--chat-font) !important; }
+    .sender-name { font-size: calc(var(--chat-font) * 0.85) !important; }
+    #msg-input { font-size: var(--chat-font) !important; }
+    .font-controls { margin-left: auto; display: flex; gap: 6px; }
+    .font-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .font-btn:active { background: rgba(255, 255, 255, 0.35); }
+
   </style>
 </head>
 <body>
@@ -47,6 +64,11 @@
       <h1>Grup Gowes Internal</h1>
       <p>Kamu: <strong id="my-alias">Menghubungkan...</strong></p>
     </div>
+        <div class="font-controls">
+      <button type="button" class="font-btn" id="font-dec" title="Perkecil Huruf">A-</button>
+      <button type="button" class="font-btn" id="font-inc" title="Perbesar Huruf">A+</button>
+    </div>
+
   </header>
 
   <main id="chat-box">
@@ -205,6 +227,16 @@
     document.getElementById('msg-input').onkeypress = e => { if (e.key === 'Enter') sendText(); };
     document.getElementById('camera-input').onchange = e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ''; };
     document.getElementById('file-input').onchange = e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ''; };
+
+        let currentFontSize = parseInt(localStorage.getItem('gowes_font_size')) || 15;
+    function applyFontSize(size) {
+      currentFontSize = Math.min(24, Math.max(12, size));
+      document.documentElement.style.setProperty('--chat-font', currentFontSize + 'px');
+      localStorage.setItem('gowes_font_size', currentFontSize);
+    }
+    applyFontSize(currentFontSize);
+    document.getElementById('font-dec').onclick = () => applyFontSize(currentFontSize - 2);
+    document.getElementById('font-inc').onclick = () => applyFontSize(currentFontSize + 2);
 
     initRider();
   }
