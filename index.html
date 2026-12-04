@@ -62,140 +62,152 @@
     <button id="send-btn">➤</button>
   </footer>
 </div>
+<script src="https://jsdelivr.net"></script>
 <script>
-  const SUPABASE_URL = 'https://frvgvhgmvuxggaidufqq.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_fqFgpUgn8_24GKMuMEs_wQ_XJWq9tAS';
+  // 1. URL PROYEK KAMU
+  const SUPABASE_URL = 'https://supabase.co';
+  
+  // 2. TEMPEL KUNCI ANON PUBLIC HASIL COPY DI DALAM TANDA PETIK DI BAWAH INI:
+  const SUPABASE_KEY = 'TEMPEL_KUNCI_ANON_PUBLIC_KAMU_DI_SINI';
 
-  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const aliasLabel = document.getElementById('my-alias');
 
-  const KATA_DEPAN = ['Jeruk', 'Macan', 'Bebek', 'Uler', 'Kucing', 'Kambing', 'Tuyul', 'Semut', 'Bajing', 'Kodok', 'Ayam', 'Kadal', 'Kecebong', 'Cacing', 'Marmut', 'Jangkrik', 'Pisang', 'Duren', 'Singkong', 'Terong', 'Bakwan', 'Tempe', 'Kerupuk', 'Cilok'];
-  const KATA_BELAKANG = ['Bali', 'Ompong', 'Lucu', 'Keket', 'Salto', 'Ngebut', 'Ngantuk', 'Kayang', 'Tersesat', 'Gembul', 'Lincah', 'Keseleo', 'Santuy', 'Mules', 'Kribo', 'Pesek', 'Balap', 'Nanjak', 'Oleng', 'Kempes', 'Gobyos', 'Nyasar', 'Tanjakan', 'Sakti'];
-  const WARNA = ['#e11d48', '#d97706', '#059669', '#0284c7', '#7c3aed', '#db2777', '#ea580c', '#0d9488'];
+  if (!window.supabase) {
+    aliasLabel.textContent = 'Gagal memuat library Supabase (Cek internet)';
+  } else if (SUPABASE_KEY.includes('TEMPEL_KUNCI') || SUPABASE_KEY.length < 40) {
+    aliasLabel.textContent = 'API Key belum diisi lengkap!';
+  } else {
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  let currentRider = null;
+    const KATA_DEPAN = ['Jeruk', 'Macan', 'Bebek', 'Uler', 'Kucing', 'Kambing', 'Tuyul', 'Semut', 'Bajing', 'Kodok', 'Ayam', 'Kadal', 'Kecebong', 'Cacing', 'Marmut', 'Jangkrik', 'Pisang', 'Duren', 'Singkong', 'Terong', 'Bakwan', 'Tempe', 'Kerupuk', 'Cilok'];
+    const KATA_BELAKANG = ['Bali', 'Ompong', 'Lucu', 'Keket', 'Salto', 'Ngebut', 'Ngantuk', 'Kayang', 'Tersesat', 'Gembul', 'Lincah', 'Keseleo', 'Santuy', 'Mules', 'Kribo', 'Pesek', 'Balap', 'Nanjak', 'Oleng', 'Kempes', 'Gobyos', 'Nyasar', 'Tanjakan', 'Sakti'];
+    const WARNA = ['#e11d48', '#d97706', '#059669', '#0284c7', '#7c3aed', '#db2777', '#ea580c', '#0d9488'];
 
-  function getDeviceId() {
-    let id = localStorage.getItem('gowes_device_id');
-    if (!id) {
-      id = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-        const r = Math.random() * 16 | 0;
-        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
-      });
-      localStorage.setItem('gowes_device_id', id);
-    }
-    return id;
-  }
+    let currentRider = null;
 
-  async function initRider() {
-    try {
-      const deviceId = getDeviceId();
-      const { data: existing, error: selErr } = await db.from('gowes_riders').select('*').eq('device_id', deviceId).maybeSingle();
-      if (selErr) throw selErr;
-
-      if (existing) {
-        currentRider = existing;
-      } else {
-        const alias = `${KATA_DEPAN[Math.floor(Math.random() * KATA_DEPAN.length)]} ${KATA_BELAKANG[Math.floor(Math.random() * KATA_BELAKANG.length)]}`;
-        const color = WARNA[Math.floor(Math.random() * WARNA.length)];
-        const { data: inserted, error: insErr } = await db.from('gowes_riders').insert([{ device_id: deviceId, alias_name: alias, avatar_color: color }]).select().single();
-        if (insErr) throw insErr;
-        currentRider = inserted;
+    function getDeviceId() {
+      let id = localStorage.getItem('gowes_device_id');
+      if (!id) {
+        id = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+          const r = Math.random() * 16 | 0;
+          return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+        });
+        localStorage.setItem('gowes_device_id', id);
       }
-
-      document.getElementById('my-alias').textContent = currentRider.alias_name;
-      await loadMessages();
-      subscribeRealtime();
-    } catch (err) {
-      document.getElementById('my-alias').textContent = 'Gagal Konek (Cek API Key)';
-      console.error(err);
-    }
-  }
-
-  function renderMessage(msg) {
-    const chatBox = document.getElementById('chat-box');
-    const isMe = currentRider && msg.device_id === currentRider.device_id;
-    const time = new Date(msg.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-
-    const row = document.createElement('div');
-    row.className = `msg-row ${isMe ? 'me' : 'other'}`;
-
-    let media = '';
-    if (msg.file_type === 'image' && msg.file_url) {
-      media = `<a href="${msg.file_url}" target="_blank"><img src="${msg.file_url}" class="chat-img"></a>`;
-    } else if (msg.file_type === 'pdf' && msg.file_url) {
-      media = `<a href="${msg.file_url}" target="_blank" class="pdf-box"><span>📄</span><div><strong>${msg.file_name || 'Dokumen.pdf'}</strong><br><small style="color:#2563eb">Buka / Unduh PDF</small></div></a>`;
+      return id;
     }
 
-    const sender = !isMe ? `<div class="sender-name" style="color:${msg.avatar_color}">${escapeHtml(msg.alias_name)}</div>` : '';
-    const text = msg.content ? `<div>${escapeHtml(msg.content)}</div>` : '';
+    async function initRider() {
+      try {
+        const deviceId = getDeviceId();
+        const { data: existing, error: selErr } = await db.from('gowes_riders').select('*').eq('device_id', deviceId).maybeSingle();
+        if (selErr) throw selErr;
 
-    row.innerHTML = `<div class="bubble">${sender}${media}${text}<div class="msg-time">${time}</div></div>`;
-    chatBox.appendChild(row);
-    chatBox.scrollTop = chatBox.scrollHeight;
-  }
-
-  function escapeHtml(str) {
-    const d = document.createElement('div');
-    d.textContent = str;
-    return d.innerHTML;
-  }
-
-  async function loadMessages() {
-    const { data } = await db.from('gowes_messages').select('*').order('created_at', { ascending: true }).limit(100);
-    if (data) data.forEach(renderMessage);
-  }
-
-  function subscribeRealtime() {
-    db.channel('public:gowes_messages').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gowes_messages' }, payload => {
-      renderMessage(payload.new);
-    }).subscribe();
-  }
-
-  async function sendText() {
-    const input = document.getElementById('msg-input');
-    const content = input.value.trim();
-    if (!content || !currentRider) return;
-    input.value = '';
-    await db.from('gowes_messages').insert([{ device_id: currentRider.device_id, alias_name: currentRider.alias_name, avatar_color: currentRider.avatar_color, content, file_type: 'text' }]);
-  }
-
-  async function handleFile(file) {
-    if (!file || !currentRider) return;
-    const bar = document.getElementById('status-bar');
-    bar.style.display = 'block';
-    try {
-      let uploadFile = file;
-      let type = 'pdf';
-      if (file.type.startsWith('image/')) {
-        type = 'image';
-        bar.textContent = 'Mengompres foto...';
-        if (window.imageCompression) {
-          uploadFile = await imageCompression(file, { maxSizeMB: 0.3, maxWidthOrHeight: 1080, useWebWorker: true });
+        if (existing) {
+          currentRider = existing;
+        } else {
+          const alias = `${KATA_DEPAN[Math.floor(Math.random() * KATA_DEPAN.length)]} ${KATA_BELAKANG[Math.floor(Math.random() * KATA_BELAKANG.length)]}`;
+          const color = WARNA[Math.floor(Math.random() * WARNA.length)];
+          const { data: inserted, error: insErr } = await db.from('gowes_riders').insert([{ device_id: deviceId, alias_name: alias, avatar_color: color }]).select().single();
+          if (insErr) throw insErr;
+          currentRider = inserted;
         }
-      } else if (file.type !== 'application/pdf') {
-        alert('Hanya mendukung Foto atau PDF!');
-        return;
+
+        aliasLabel.textContent = currentRider.alias_name;
+        await loadMessages();
+        subscribeRealtime();
+      } catch (err) {
+        aliasLabel.textContent = 'Error: ' + (err.message || 'Gagal konek');
+        console.error(err);
       }
-      bar.textContent = 'Mengunggah ke server...';
-      const ext = file.name.split('.').pop();
-      const path = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
-      const { error: upErr } = await db.storage.from('chat-media').upload(path, uploadFile);
-      if (upErr) throw upErr;
-      const { data: urlData } = db.storage.from('chat-media').getPublicUrl(path);
-      await db.from('gowes_messages').insert([{ device_id: currentRider.device_id, alias_name: currentRider.alias_name, avatar_color: currentRider.avatar_color, content: '', file_url: urlData.publicUrl, file_type: type, file_name: file.name }]);
-    } catch (e) {
-      alert('Gagal upload: ' + e.message);
-    } finally {
-      bar.style.display = 'none';
     }
+
+    function renderMessage(msg) {
+      const chatBox = document.getElementById('chat-box');
+      const isMe = currentRider && msg.device_id === currentRider.device_id;
+      const time = new Date(msg.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+      const row = document.createElement('div');
+      row.className = `msg-row ${isMe ? 'me' : 'other'}`;
+
+      let media = '';
+      if (msg.file_type === 'image' && msg.file_url) {
+        media = `<a href="${msg.file_url}" target="_blank"><img src="${msg.file_url}" class="chat-img"></a>`;
+      } else if (msg.file_type === 'pdf' && msg.file_url) {
+        media = `<a href="${msg.file_url}" target="_blank" class="pdf-box"><span>📄</span><div><strong>${msg.file_name || 'Dokumen.pdf'}</strong><br><small style="color:#2563eb">Buka / Unduh PDF</small></div></a>`;
+      }
+
+      const sender = !isMe ? `<div class="sender-name" style="color:${msg.avatar_color}">${escapeHtml(msg.alias_name)}</div>` : '';
+      const text = msg.content ? `<div>${escapeHtml(msg.content)}</div>` : '';
+
+      row.innerHTML = `<div class="bubble">${sender}${media}${text}<div class="msg-time">${time}</div></div>`;
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    async function loadMessages() {
+      const { data } = await db.from('gowes_messages').select('*').order('created_at', { ascending: true }).limit(100);
+      if (data) data.forEach(renderMessage);
+    }
+
+    function subscribeRealtime() {
+      db.channel('public:gowes_messages').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gowes_messages' }, payload => {
+        renderMessage(payload.new);
+      }).subscribe();
+    }
+
+    async function sendText() {
+      const input = document.getElementById('msg-input');
+      const content = input.value.trim();
+      if (!content || !currentRider) return;
+      input.value = '';
+      await db.from('gowes_messages').insert([{ device_id: currentRider.device_id, alias_name: currentRider.alias_name, avatar_color: currentRider.avatar_color, content, file_type: 'text' }]);
+    }
+
+    async function handleFile(file) {
+      if (!file || !currentRider) return;
+      const bar = document.getElementById('status-bar');
+      bar.style.display = 'block';
+      try {
+        let uploadFile = file;
+        let type = 'pdf';
+        if (file.type.startsWith('image/')) {
+          type = 'image';
+          bar.textContent = 'Mengompres foto...';
+          if (window.imageCompression) {
+            uploadFile = await imageCompression(file, { maxSizeMB: 0.3, maxWidthOrHeight: 1080, useWebWorker: true });
+          }
+        } else if (file.type !== 'application/pdf') {
+          alert('Hanya mendukung Foto atau PDF!');
+          return;
+        }
+        bar.textContent = 'Mengunggah ke server...';
+        const ext = file.name.split('.').pop();
+        const path = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+        const { error: upErr } = await db.storage.from('chat-media').upload(path, uploadFile);
+        if (upErr) throw upErr;
+        const { data: urlData } = db.storage.from('chat-media').getPublicUrl(path);
+        await db.from('gowes_messages').insert([{ device_id: currentRider.device_id, alias_name: currentRider.alias_name, avatar_color: currentRider.avatar_color, content: '', file_url: urlData.publicUrl, file_type: type, file_name: file.name }]);
+      } catch (e) {
+        alert('Gagal upload: ' + e.message);
+      } finally {
+        bar.style.display = 'none';
+      }
+    }
+
+    document.getElementById('send-btn').onclick = sendText;
+    document.getElementById('msg-input').onkeypress = e => { if (e.key === 'Enter') sendText(); };
+    document.getElementById('camera-input').onchange = e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ''; };
+    document.getElementById('file-input').onchange = e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ''; };
+
+    initRider();
   }
-
-  document.getElementById('send-btn').onclick = sendText;
-  document.getElementById('msg-input').onkeypress = e => { if (e.key === 'Enter') sendText(); };
-  document.getElementById('camera-input').onchange = e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ''; };
-  document.getElementById('file-input').onchange = e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ''; };
-
-  initRider();
 </script>
 </body>
 </html>
