@@ -1,1 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#075e54">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gowes Chat">
+  <title>Gowes Chat</title>
 
+  <!-- IKON GAMBAR SEPEDA UNTUK PINTASAN LAYAR UTAMA HP (ANDROID & IPHONE) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23075e54'/%3E%3Ccircle cx='256' cy='256' r='195' fill='%2325d366'/%3E%3Ctext x='256' y='325' font-size='210' text-anchor='middle'%3E%F0%9F%9A%B4%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23075e54'/%3E%3Ccircle cx='256' cy='256' r='195' fill='%2325d366'/%3E%3Ctext x='256' y='325' font-size='210' text-anchor='middle'%3E%F0%9F%9A%B4%3C/text%3E%3C/svg%3E">
+
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    body { background-color: #efeae2; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .chat-bg {
+      background-image: radial-gradient(#d5cec2 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="h-screen flex flex-col max-w-md mx-auto shadow-2xl bg-[#efeae2]">
+
+  <!-- HEADER ALA WHATSAPP -->
+  <header class="bg-[#075e54] text-white px-4 py-3 flex items-center justify-between shadow-md z-10">
+    <div class="flex items-center space-x-3">
+      <div class="w-10 h-10 rounded-full bg-[#25d366] flex items-center justify-center font-bold text-lg shadow">
+        🚴
+      </div>
+      <div>
+        <h1 class="font-bold text-base leading-tight">Grup Gowes Internal</h1>
+        <p class="text-xs text-green-200 flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-green-400 inline-block"></span>
+          Kamu: <span id="my-alias" class="font-semibold underline">Memuat...</span>
+        </p>
+      </div>
+    </div>
+  </header>
+  <!-- AREA PESAN -->
+  <main id="chat-box" class="flex-1 overflow-y-auto p-3 space-y-2.5 chat-bg no-scrollbar">
+    <div class="text-center my-4">
+      <span class="bg-[#dcf8c6] text-gray-700 text-xs px-3 py-1 rounded-full shadow-sm">
+        🔒 Obrolan internal komunitas. Identitas perangkat otomatis tersimpan.
+      </span>
+    </div>
+  </main>
+
+  <!-- INDIKATOR UPLOAD / KOMPRESI -->
+  <div id="status-bar" class="hidden bg-yellow-100 text-yellow-800 text-xs px-4 py-1.5 text-center font-medium border-t border-yellow-200">
+    Sedang mengompres & mengirim file...
+  </div>
+
+  <!-- AREA INPUT PESAN -->
+  <footer class="bg-[#f0f2f5] p-2 flex items-center gap-1.5 border-t border-gray-300">
+    <label class="p-2.5 text-gray-600 hover:text-[#075e54] cursor-pointer rounded-full hover:bg-gray-200 transition" title="Ambil Foto Kamera">
+      📷
+      <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden">
+    </label>
+
+    <label class="p-2.5 text-gray-600 hover:text-[#075e54] cursor-pointer rounded-full hover:bg-gray-200 transition" title="Kirim Foto Galeri atau PDF">
+      📎
+      <input type="file" id="file-input" accept="image/*,application/pdf" class="hidden">
+    </label>
+
+    <input type="text" id="msg-input" placeholder="Ketik pesan..." autocomplete="off"
+      class="flex-1 bg-white rounded-full px-4 py-2.5 text-sm focus:outline-none shadow-sm">
+
+    <button id="send-btn" class="bg-[#00a884] hover:bg-[#008f6f] text-white w-10 h-10 rounded-full flex items-center justify-center shadow transition">
+      ➤
+    </button>
+  </footer>
+  <script>
+    const SUPABASE_URL = 'https://supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_fqFgpUgn8_24GKMuMEs_wQ_XJWq9tAS'; 
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const KATA_DEPAN = [
+      'Jeruk', 'Macan', 'Bebek', 'Uler', 'Kucing', 'Kambing', 'Tuyul', 'Semut', 
+      'Bajing', 'Kodok', 'Ayam', 'Kadal', 'Kecebong', 'Cacing', 'Marmut', 'Jangkrik',
+      'Pisang', 'Duren', 'Singkong', 'Terong', 'Bakwan', 'Tempe', 'Kerupuk', 'Cilok'
+    ];
+    const KATA_BELAKANG = [
+      'Bali', 'Ompong', 'Lucu', 'Keket', 'Salto', 'Ngebut', 'Ngantuk', 'Kayang',
+      'Tersesat', 'Gembul', 'Lincah', 'Keseleo', 'Santuy', 'Mules', 'Kribo', 'Pesek',
+      'Balap', 'Nanjak', 'Oleng', 'Kempes', 'Gobyos', 'Nyasar', 'Tanjakan', 'Sakti'
+    ];
+    const WARNA_AVATAR = [
+      '#e11d48', '#d97706', '#059669', '#0284c7', '#7c3aed', '#db2777', '#ea580c', '#0d9488'
+    ];
+
+    let currentRider = null;
+
+    function getDeviceId() {
+      let id = localStorage.getItem('gowes_device_id');
+      if (!id) {
+        id = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+          const r = Math.random() * 16 | 0;
+          return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+        });
+        localStorage.setItem('gowes_device_id', id);
+      }
+      return id;
+    }
+
+    async function initRider() {
+      const deviceId = getDeviceId();
+      
+      const { data: existing } = await db
+        .from('gowes_riders')
+        .select('*')
+        .eq('device_id', deviceId)
+        .maybeSingle();
+
+      if (existing) {
+        currentRider = existing;
+      } else {
+        const depan = KATA_DEPAN[Math.floor(Math.random() * KATA_DEPAN.length)];
+        const belakang = KATA_BELAKANG[Math.floor(Math.random() * KATA_BELAKANG.length)];
+        const warna = WARNA_AVATAR[Math.floor(Math.random() * WARNA_AVATAR.length)];
+        const newAlias = `${depan} ${belakang}`;
+
+        const newRiderData = {
+          device_id: deviceId,
+          alias_name: newAlias,
+          avatar_color: warna
+        };
+
+        const { data: inserted, error: insertErr } = await db
+          .from('gowes_riders')
+          .insert([newRiderData])
+          .select()
+          .single();
+
+        if (insertErr) {
+          console.error('Gagal mendaftarkan perangkat:', insertErr);
+          alert('Gagal terhubung ke server. Pastikan API Key Supabase sudah benar.');
+          return;
+        }
+        currentRider = inserted;
+      }
+
+      document.getElementById('my-alias').textContent = currentRider.alias_name;
+      await loadMessages();
+      subscribeRealtime();
+    }
+    function renderMessage(msg) {
+      const chatBox = document.getElementById('chat-box');
+      const isMe = currentRider && msg.device_id === currentRider.device_id;
+      const time = new Date(msg.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+
+      let mediaHtml = '';
+      if (msg.file_type === 'image' && msg.file_url) {
+        mediaHtml = `
+          <a href="${msg.file_url}" target="_blank" class="block mb-1">
+            <img src="${msg.file_url}" alt="Foto" class="rounded-lg max-h-60 object-cover border border-black/10">
+          </a>`;
+      } else if (msg.file_type === 'pdf' && msg.file_url) {
+        mediaHtml = `
+          <a href="${msg.file_url}" target="_blank" class="flex items-center gap-2 bg-black/5 hover:bg-black/10 p-2.5 rounded-lg mb-1 border border-black/10 transition">
+            <span class="text-2xl">📄</span>
+            <div class="overflow-hidden">
+              <p class="text-xs font-semibold text-gray-800 truncate max-w-[180px]">${msg.file_name || 'Dokumen.pdf'}</p>
+              <p class="text-[10px] text-blue-600 font-medium">Klik untuk buka / unduh PDF</p>
+            </div>
+          </a>`;
+      }
+
+      const textHtml = msg.content ? `<p class="text-sm text-gray-800 whitespace-pre-wrap break-words">${escapeHtml(msg.content)}</p>` : '';
+      const senderHtml = !isMe ? `<p class="text-xs font-bold mb-0.5" style="color: ${msg.avatar_color}">${escapeHtml(msg.alias_name)}</p>` : '';
+
+      wrapper.innerHTML = `
+        <div class="max-w-[80%] rounded-xl px-3 py-2 shadow-sm relative ${isMe ? 'bg-[#dcf8c6] rounded-tr-none' : 'bg-white rounded-tl-none'}">
+          ${senderHtml}
+          ${mediaHtml}
+          ${textHtml}
+          <div class="text-[10px] text-gray-500 text-right mt-1 leading-none">${time}</div>
+        </div>
+      `;
+
+      chatBox.appendChild(wrapper);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function loadMessages() {
+      const { data } = await db
+        .from('gowes_messages')
+        .select('*')
+        .order('created_at', { ascending: true })
+        .limit(100);
+
+      if (data) {
+        data.forEach(renderMessage);
+      }
+    }
+
+    function subscribeRealtime() {
+      db.channel('public:gowes_messages')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gowes_messages' }, payload => {
+          renderMessage(payload.new);
+        })
+        .subscribe();
+    }
+
+    async function sendTextMessage() {
+      const input = document.getElementById('msg-input');
+      const text = input.value.trim();
+      if (!text || !currentRider) return;
+
+      input.value = '';
+      await db.from('gowes_messages').insert([{
+        device_id: currentRider.device_id,
+        alias_name: currentRider.alias_name,
+        avatar_color: currentRider.avatar_color,
+        content: text,
+        file_type: 'text'
+      }]);
+    }
+
+    async function handleFileUpload(file) {
+      if (!file || !currentRider) return;
+
+      const statusBar = document.getElementById('status-bar');
+      statusBar.classList.remove('hidden');
+
+      try {
+        let fileToUpload = file;
+        let fileType = 'pdf';
+
+        if (file.type.startsWith('image/')) {
+          fileType = 'image';
+          statusBar.textContent = 'Mengompres foto agar hemat kuota...';
+          const options = {
+            maxSizeMB: 0.3,
+            maxWidthOrHeight: 1080,
+            useWebWorker: true
+          };
+          fileToUpload = await imageCompression(file, options);
+        } else if (file.type === 'application/pdf') {
+          if (file.size > 5 * 1024 * 1024) {
+            alert('Ukuran PDF maksimal 5 MB ya!');
+            statusBar.classList.add('hidden');
+            return;
+          }
+        } else {
+          alert('Format file hanya mendukung Foto atau PDF.');
+          statusBar.classList.add('hidden');
+          return;
+        }
+
+        statusBar.textContent = 'Mengunggah ke server...';
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
+
+        const { error: uploadError } = await db.storage
+          .from('chat-media')
+          .upload(fileName, fileToUpload);
+
+        if (uploadError) throw uploadError;
+
+        const { data: publicUrlData } = db.storage
+          .from('chat-media')
+          .getPublicUrl(fileName);
+
+        await db.from('gowes_messages').insert([{
+          device_id: currentRider.device_id,
+          alias_name: currentRider.alias_name,
+          avatar_color: currentRider.avatar_color,
+          content: '',
+          file_url: publicUrlData.publicUrl,
+          file_type: fileType,
+          file_name: file.name
+        }]);
+
+      } catch (err) {
+        console.error('Upload gagal:', err);
+        alert('Gagal mengirim file. Pastikan bucket "chat-media" sudah dibuat & bersifat Public.');
+      } finally {
+        statusBar.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('send-btn').addEventListener('click', sendTextMessage);
+    document.getElementById('msg-input').addEventListener('keypress', e => {
+      if (e.key === 'Enter') sendTextMessage();
+    });
+    document.getElementById('camera-input').addEventListener('change', e => {
+      if (e.target.files[0]) handleFileUpload(e.target.files[0]);
+      e.target.value = '';
+    });
+    document.getElementById('file-input').addEventListener('change', e => {
+      if (e.target.files[0]) handleFileUpload(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    initRider();
+  </script>
+</body>
+</html>
